@@ -231,11 +231,15 @@ export async function calculateAccountingVat(
 }
 
 export class OrderError extends Error {
-  constructor(public readonly kind: "failed" | "unavailable") {
+  constructor(
+    public readonly kind: "failed" | "unavailable" | "items_unavailable",
+  ) {
     super(
       kind === "unavailable"
         ? "Order service unavailable"
-        : "Order could not be placed",
+        : kind === "items_unavailable"
+          ? "Some cart items are no longer available"
+          : "Order could not be placed",
     );
   }
 }
@@ -423,34 +427,45 @@ export async function submitCheckoutOrder(
     throw new OrderError("failed");
   }
 
-  if (response.ok) {
-    const payload = (await response.json()) as {
-      data?:
-        | {
-            persisted: true;
-            orderId: string;
-            customerId: string;
-            paymentReference: string;
-            placedAt: string;
-            grandTotalMinor: number;
-          }
-        | { persisted: false; reason: string };
-    };
-
-    if (payload.data?.persisted) {
-      return {
-        ...checkoutData,
-        customerId: payload.data.customerId,
-        orderId: payload.data.orderId,
-        paymentReference: payload.data.paymentReference,
-        shippingMethodCode,
-        totalAmount: payload.data.grandTotalMinor / 100,
-        status: "confirmed",
-        paymentStatus: "pending",
-        createdAt: payload.data.placedAt,
-      };
-    }
+  // A catalog item in the cart is no longer sold: nothing was saved. Do not
+  // fall back to the preview, which would confirm an order that does not exist.
+  if (response.status === 409) {
+    throw new OrderError("items_unavailable");
   }
 
+  // Any other refusal (e.g. 401 when the session expired): show it instead of
+  // the preview, which would confirm an order that was never saved.
+  if (!response.ok) {
+    throw new OrderError(response.status >= 500 ? "unavailable" : "failed");
+  }
+
+  const payload = (await response.json()) as {
+    data?:
+      | {
+          persisted: true;
+          orderId: string;
+          customerId: string;
+          paymentReference: string;
+          placedAt: string;
+          grandTotalMinor: number;
+        }
+      | { persisted: false; reason: string };
+  };
+
+  if (payload.data?.persisted) {
+    return {
+      ...checkoutData,
+      customerId: payload.data.customerId,
+      orderId: payload.data.orderId,
+      paymentReference: payload.data.paymentReference,
+      shippingMethodCode,
+      totalAmount: payload.data.grandTotalMinor / 100,
+      status: "confirmed",
+      paymentStatus: "pending",
+      createdAt: payload.data.placedAt,
+    };
+  }
+
+  // Only mock products in the cart (no catalog items): the in-browser preview.
   return placeOrder(checkoutData);
 }

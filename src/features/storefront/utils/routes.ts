@@ -16,6 +16,7 @@ export const ROUTES = {
 
   account: "/account/profile",
   profile: "/account/profile",
+  orders: "/account/orders",
   messages: "/account/support",
   seller: "/seller",
   invoices: "/accounting/invoices",
@@ -32,6 +33,11 @@ export const ROUTES = {
 
 export function productUrl(productId: string): string {
   return `${ROUTES.catalogue}/${encodeURIComponent(productId)}`;
+}
+
+/** One of the customer's orders. */
+export function orderUrl(orderId: string): string {
+  return `${ROUTES.orders}/${encodeURIComponent(orderId)}`;
 }
 
 /** Product listing filtered to one category. */

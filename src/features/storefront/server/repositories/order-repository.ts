@@ -1,6 +1,7 @@
 import "server-only";
 import { randomInt, randomUUID } from "node:crypto";
 import { validateDiscount } from "@/features/marketing/server";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import type { PlaceOrderInput } from "../../schemas/order.schema";
 
@@ -19,10 +20,27 @@ export interface PersistedOrderResult {
   placedAt: string;
 }
 
-export interface UnpersistedOrderResult {
-  persisted: false;
-  reason: "no_catalog_items";
-}
+export type UnpersistedOrderResult =
+  | {
+      persisted: false;
+      /** No catalog items at all (only mock products): checkout shows its preview. */
+      reason: "no_catalog_items";
+    }
+  | {
+      persisted: false;
+      /**
+       * Catalog items the cart refers to are no longer sold (unknown or
+       * deactivated offer items). Nothing is written: saving the order without
+       * them would charge for a different order than the customer reviewed.
+       */
+      reason: "items_unavailable";
+      unavailableOfferItemIds: string[];
+      /**
+       * Products in the cart that are not catalog items at all (sample/mock
+       * products next to catalog items): they cannot be saved with the order.
+       */
+      unavailableProductIds: string[];
+    };
 
 const SHIPPING_METHOD_DEFAULTS = {
   STANDARD: {
@@ -46,6 +64,20 @@ const SHIPPING_METHOD_DEFAULTS = {
 } as const;
 
 const VAT_BASIS_POINTS = 1900;
+
+/**
+ * An offer item customers can buy: active, and its offer, shop and product
+ * active too: Marketplace's public-offer rule (contract 3.0.0), so a blocked
+ * or removed offer, a suspended shop or an archived product cannot be ordered.
+ */
+export const sellableOfferItem = {
+  active: true,
+  offer: {
+    status: "ACTIVE",
+    seller: { status: "ACTIVE" },
+    product: { status: "ACTIVE" },
+  },
+} as const satisfies Prisma.OfferItemWhereInput;
 
 /** Integer half-up VAT contained in a VAT-inclusive amount (matches Accounting). */
 function includedVatMinor(
@@ -161,10 +193,20 @@ export async function createPersistedCustomerOrder(
     return { persisted: false, reason: "no_catalog_items" };
   }
 
+  // Sample products next to catalog items cannot be part of a saved order;
+  // dropping them silently would confirm a different order than the customer saw.
+  const unavailableProductIds = Array.from(
+    new Set(
+      input.items
+        .filter((item) => !item.offerItemId)
+        .map((item) => item.productId),
+    ),
+  );
+
   const offerItems = await db.offerItem.findMany({
     where: {
       id: { in: requestedOfferItemIds },
-      active: true,
+      ...sellableOfferItem,
     },
     include: {
       productVariant: {
@@ -189,6 +231,17 @@ export async function createPersistedCustomerOrder(
   });
 
   const offerItemMap = new Map(offerItems.map((item) => [item.id, item]));
+  const unavailableOfferItemIds = requestedOfferItemIds.filter(
+    (id) => !offerItemMap.has(id),
+  );
+  if (unavailableOfferItemIds.length > 0 || unavailableProductIds.length > 0) {
+    return {
+      persisted: false,
+      reason: "items_unavailable",
+      unavailableOfferItemIds,
+      unavailableProductIds,
+    };
+  }
   const quantityByOfferItem = new Map<string, number>();
 
   for (const item of input.items) {

@@ -341,6 +341,7 @@ function AccountDropdown() {
 
   const shopLinks = [
     { href: ROUTES.account, label: "My account", icon: ICONS.account },
+    { href: ROUTES.orders, label: "My orders", icon: ICONS.orders },
     { href: ROUTES.messages, label: "Support", icon: ICONS.message },
     { href: ROUTES.seller, label: "Become a seller", icon: ICONS.dashboard },
   ];
