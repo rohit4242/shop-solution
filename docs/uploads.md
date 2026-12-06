@@ -44,6 +44,8 @@ export function ProductPhotos() {
 
 `UploadDropzone` is the same component with a drop area. Both are exported from `@/shared/components/uploadthing`.
 
+The app loads the UploadThing stylesheet in Tailwind's `components` layer so responsive app utilities take precedence.
+
 ## Add a route
 
 Add another key next to `image` in `src/app/api/uploadthing/core.ts` when a feature needs a different limit or a tighter check, such as "this user is a member of this seller". Keep the signed-in check. Name the key after the file, for example `productImage`, and use that name as the `endpoint` prop.
