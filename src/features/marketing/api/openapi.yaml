@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.4.0
+  version: 0.12.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -152,7 +152,7 @@ paths:
     post:
       operationId: createPromotion
       summary: Create an automatic promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       requestBody:
         required: true
         content:
@@ -177,7 +177,7 @@ paths:
     get:
       operationId: listPromotions
       summary: List promotions, newest first (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       parameters:
         - {
             name: active,
@@ -211,7 +211,7 @@ paths:
     get:
       operationId: getPromotion
       summary: Get a promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       responses:
         "200":
           description: Promotion
@@ -233,7 +233,7 @@ paths:
     patch:
       operationId: updatePromotion
       summary: Update a promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       requestBody:
         required: true
         content:
@@ -265,7 +265,7 @@ paths:
     post:
       operationId: deactivatePromotion
       summary: Deactivate a promotion (idempotent; promotions are never deleted)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       responses:
         "200":
           description: Promotion with active false, including repeated calls
@@ -281,13 +281,646 @@ paths:
             description: promotion_not_found,
           }
 
+  /discounts/codes:
+    post:
+      operationId: createDiscountCode
+      summary: Create a discount code (back office)
+      description: |
+        The code is stored trimmed and in capitals. It gets its own promotion with automatic = false,
+        so the discount applies only when the code is entered.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiscountCodeCreate" }
+            example: { code: WELCOME10, type: percent, value: 10, maxUses: 100 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409":
+          {
+            $ref: "#/components/responses/Error",
+            description: code_already_exists,
+          }
+    get:
+      operationId: listDiscountCodes
+      summary: List discount codes, latest start first (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: active,
+            in: query,
+            schema: { type: string, enum: ["true", "false"] },
+          }
+      responses:
+        "200":
+          description: Discount codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /discounts/codes/{id}:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getDiscountCode
+      summary: Get a discount code (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: Discount code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /discounts/codes/{id}/deactivate:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: deactivateDiscountCode
+      summary: Switch a discount code off (back office, safe to repeat)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: The inactive code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /experiments:
+    post:
+      operationId: createExperiment
+      summary: Create an A/B experiment (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExperimentCreate" }
+            example:
+              {
+                name: Headline,
+                variantA: Free returns,
+                variantB: Ships today,
+                percentA: 50,
+              }
+      responses:
+        "201": { description: Created }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listExperiments
+      summary: List experiments with visitors and conversions per variant (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: Experiments, newest first }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /experiments/{id}/assignment:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: assignExperimentVariant
+      summary: The variant for a visitor (public, records the visit)
+      parameters:
+        - {
+            name: visitorId,
+            in: query,
+            required: true,
+            schema: { type: string, pattern: "^[A-Za-z0-9-]{8,64}$" },
+          }
+      responses:
+        "200": { description: "experimentId, variant (A or B) and its text" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /experiments/{id}/conversions:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: recordExperimentConversion
+      summary: Count a visitor's first conversion (public)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visitorId]
+              properties: { visitorId: { type: string } }
+      responses:
+        "200": { description: Recorded }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /newsletter/subscribers:
+    get:
+      operationId: listSubscribers
+      summary: List newsletter subscribers (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: status,
+            in: query,
+            schema: { type: string, enum: [pending, subscribed, unsubscribed] },
+          }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /newsletter/subscribers/export:
+    get:
+      operationId: exportSubscribers
+      summary: Export subscribers as CSV (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: status,
+            in: query,
+            schema: { type: string, enum: [pending, subscribed, unsubscribed] },
+          }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /campaigns:
+    post:
+      operationId: createCampaign
+      summary: Create a campaign draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name, subject, body],
+                properties:
+                  {
+                    name: { type: string },
+                    subject: { type: string },
+                    body: { type: string },
+                  },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listCampaigns
+      summary: List campaigns (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getCampaign
+      summary: Get a campaign with the recipient count (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateCampaign
+      summary: Edit a draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name, subject, body],
+                properties:
+                  {
+                    name: { type: string },
+                    subject: { type: string },
+                    body: { type: string },
+                  },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/send:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: sendCampaign
+      summary: Send a draft to all subscribers (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/schedule:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: scheduleCampaign
+      summary: Schedule a draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [scheduledAt],
+                properties:
+                  { scheduledAt: { type: string, format: date-time } },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: cancelCampaignSchedule
+      summary: Cancel a schedule (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/send-due:
+    post:
+      operationId: sendDueCampaigns
+      summary: Send scheduled campaigns that are due (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/ai-draft:
+    post:
+      operationId: draftCampaignEmail
+      summary: Suggest subject and text (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [brief],
+                properties: { brief: { type: string } },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /events:
+    post:
+      operationId: receiveOrderEvent
+      summary: order.placed and order.cancelled from checkout (public, CloudEvents 1.0)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [specversion, type, source, id, data]
+              properties:
+                specversion: { type: string, enum: ["1.0"] }
+                type: { type: string, enum: [order.placed, order.cancelled] }
+                source: { type: string }
+                id: { type: string }
+                data:
+                  type: object
+                  required: [orderId]
+                  properties:
+                    orderId: { type: string }
+                    attributionToken: { type: string }
+      responses:
+        "202": { description: Accepted }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /campaigns/reports:
+    get:
+      operationId: listCampaignReports
+      summary: Results per campaign (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: Reports, newest campaign first }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /me:
+    get:
+      operationId: getSession
+      summary: Who is signed in (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /outbox:
+    get:
+      operationId: listOutbox
+      summary: Stored emails, 20 per page with a cursor (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /outbox/{id}:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getOutboxEmail
+      summary: One stored email (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /outbox/{id}/open:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: openOutboxEmail
+      summary: Mark an email as opened (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/recipients/count:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: countCampaignRecipients
+      summary: How many a send would reach (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/report:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getCampaignReport
+      summary: Results of one campaign (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /newsletter/subscribe:
+    post:
+      operationId: subscribeNewsletter
+      security: []
+      summary: Newsletter sign-up with double opt-in (public)
+      description: |
+        Called by Storefront (footer form) for guests and signed-in customers. Send only the email:
+        a signed-in customer is found from the session and linked; the body never carries a
+        customer id. Server code in this app can call `subscribeToNewsletter(body, headers)` from
+        `@/features/marketing/server` instead of the HTTP route.
+
+        - New address: a `pending` subscriber and one confirmation email in Marketing's outbox
+          (stored, not sent to a mail server). Answer `pending`.
+        - Already pending: no second email. Answer `pending`.
+        - Already subscribed: nothing changes. Answer `subscribed`.
+        - Unsubscribed earlier: double opt-in starts again with a new link. Answer `pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewsletterSubscribeRequest" }
+            example: { email: anna@example.com }
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    properties:
+                      status: { type: string, enum: [pending, subscribed] }
+              example: { data: { status: pending } }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /newsletter/confirm:
+    get:
+      operationId: confirmNewsletter
+      security: []
+      summary: The link in the confirmation email (public)
+      description: |
+        Opened in a browser. Confirms a pending subscriber and answers 303 to
+        `/newsletter/result?outcome=confirmed`. A used, unknown or missing token, or a person who
+        unsubscribed since, goes to `outcome=invalid`.
+      parameters:
+        - {
+            name: token,
+            in: query,
+            required: true,
+            schema: { type: string, maxLength: 200 },
+          }
+      responses:
+        "303":
+          {
+            description: Redirect to /newsletter/result?outcome=confirmed|invalid,
+          }
+
+  /newsletter/unsubscribe:
+    get:
+      operationId: unsubscribeNewsletter
+      security: []
+      summary: The unsubscribe link in every newsletter email (public)
+      description: |
+        Opened in a browser. Works for pending and subscribed people and can be repeated; answers
+        303 to `/newsletter/result?outcome=unsubscribed`, or `outcome=invalid` for an unknown token.
+      parameters:
+        - {
+            name: token,
+            in: query,
+            required: true,
+            schema: { type: string, maxLength: 200 },
+          }
+      responses:
+        "303":
+          {
+            description: Redirect to /newsletter/result?outcome=unsubscribed|invalid,
+          }
+
+  /newsletter/outbox:
+    get:
+      operationId: listOutboxEmails
+      summary: Emails Marketing has stored instead of sending (marketing manager)
+      description: Newest first. Used in the back office and in demos to open a confirm link.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/OutboxEmail" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
   /reset:
     post:
       operationId: resetMarketing
       summary: Remove Marketing's data (system tests, agent runs, demo)
       description: |
-        Local test setup only. Deletes promotions (with their product/category scope) and discount
-        codes. A promotion or code that an order already used is kept, because checkout's
+        Local test setup only. Deletes promotions (with their product/category scope), discount
+        codes, newsletter subscribers, the outbox and A/B experiments. A promotion or code that an order already used is kept, because checkout's
         `order_discount` rows and invoices point at it, and is deactivated instead. Orders, catalog and
         other modules' data are never touched. Marketing has no seed data.
         Always off (404) in a production build; in development off unless the server sets
@@ -313,7 +946,13 @@ paths:
               example:
                 data:
                   {
-                    deleted: { promotions: 1, discountCodes: 0 },
+                    deleted:
+                      {
+                        promotions: 1,
+                        discountCodes: 0,
+                        newsletterSubscribers: 0,
+                        outboxEmails: 0,
+                      },
                     deactivated: { promotions: 0, discountCodes: 0 },
                   }
         "401": { $ref: "#/components/responses/Error" }
@@ -321,13 +960,14 @@ paths:
 
 components:
   securitySchemes:
-    IdentitySession:
+    ShopSession:
       type: apiKey
       in: cookie
-      name: erp_access_token
+      name: better-auth.session_token
       description: |
-        Default (MARKETING_AUTH_MODE=identity). The shared Admin & Identity login; Marketing asks
-        Identity whether the user has the `marketing_manager` permission.
+        Default (MARKETING_AUTH_MODE=identity). The shared shop login. Admin & Identity checks the
+        user's permission: `promotions:read` for reads (GET), `promotions:write` for changes. The
+        roles marketing_manager and marketing_staff have both.
     LocalSession:
       type: apiKey
       in: cookie
@@ -560,6 +1200,75 @@ components:
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/PromotionAdmin" }
+    DiscountCodeCreate:
+      type: object
+      additionalProperties: false
+      required: [code, type, value]
+      properties:
+        code: { type: string, pattern: "^[A-Za-z0-9_-]{3,32}$" }
+        type: { type: string, enum: [percent, fixed] }
+        value:
+          {
+            type: number,
+            description: "Percent (0 to 100) or EUR amount, above 0",
+          }
+        validFrom: { type: string, format: date-time, description: Default now }
+        validTo: { type: string, format: date-time }
+        maxUses: { type: integer, minimum: 1 }
+        maxUsesPerCustomer: { type: integer, minimum: 1 }
+        minOrderTotal: { type: number, minimum: 0 }
+        productIds: { type: array, items: { type: string } }
+        categoryIds: { type: array, items: { type: string } }
+        campaignId: { type: string }
+    DiscountCode:
+      type: object
+      required: [id, code, type, value, validFrom, uses, active]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        type: { type: string, enum: [percent, fixed, free_shipping] }
+        value: { type: number }
+        validFrom: { type: string, format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        minOrderTotal: { type: [number, "null"] }
+        maxUses: { type: [integer, "null"] }
+        maxUsesPerCustomer: { type: [integer, "null"] }
+        uses: { type: integer, description: Orders that used the code }
+        active: { type: boolean }
+        productIds: { type: array, items: { type: string } }
+        categoryIds: { type: array, items: { type: string } }
+    ExperimentCreate:
+      type: object
+      additionalProperties: false
+      required: [name, variantA, variantB]
+      properties:
+        name: { type: string, maxLength: 100 }
+        variantA: { type: string, maxLength: 300 }
+        variantB: { type: string, maxLength: 300 }
+        percentA: { type: integer, minimum: 1, maximum: 99, default: 50 }
+    NewsletterSubscribeRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          {
+            type: string,
+            format: email,
+            maxLength: 254,
+            description: "Trimmed and lower-cased.",
+          }
+    OutboxEmail:
+      type: object
+      required: [id, kind, to, subject, body, subscriberId, sentAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [confirmation, campaign] }
+        to: { type: string, format: email }
+        subject: { type: string }
+        body: { type: string }
+        subscriberId: { type: [string, "null"] }
+        sentAt: { type: string, format: date-time }
     Error:
       type: object
       properties:

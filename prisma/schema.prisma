@@ -191,6 +191,7 @@ model Customer {
   contacts    CustomerContact[]
   segments    CustomerSegmentMember[]
   consents    MarketingConsent[]
+  newsletter  NewsletterSubscriber[]
   carts       Cart[]
   orders      Order[]
   crmTickets  CrmSupportTicket[]
@@ -585,6 +586,10 @@ model Campaign {
   startsAt   DateTime
   endsAt     DateTime?
   promotions Promotion[]
+  marketing  MarketingCampaign?
+  emails     MarketingOutboxEmail[]
+  clicks     MarketingCampaignClick[]
+  orders     MarketingAttribution[]
 
   @@map("campaign")
 }
@@ -599,6 +604,135 @@ model MarketingConsent {
 
   @@id([customerId, channel])
   @@map("marketing_consent")
+}
+
+enum NewsletterSubscriberStatus {
+  pending
+  subscribed
+  unsubscribed
+}
+
+enum MarketingEmailKind {
+  confirmation
+  campaign
+}
+
+// Newsletter sign-up with double opt-in (Marketing). Guests have only an email; customerId is
+// set when a signed-in customer subscribes. `token` is in the confirm link and in the
+// unsubscribe link of every newsletter email, so it stays after confirming.
+model NewsletterSubscriber {
+  id             String                     @id @default(cuid())
+  email          String                     @unique
+  customerId     String?
+  customer       Customer?                  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  status         NewsletterSubscriberStatus @default(pending)
+  token          String                     @unique
+  consentAt      DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  emails         MarketingOutboxEmail[]
+
+  @@index([status])
+  @@map("newsletter_subscriber")
+}
+
+// Marketing's A/B experiments: one row per visitor, so results can be counted per variant.
+enum MarketingVariant {
+  A
+  B
+}
+
+model MarketingExperiment {
+  id        String                       @id @default(cuid())
+  name      String
+  variantA  String
+  variantB  String
+  percentA  Int
+  createdAt DateTime                     @default(now())
+  visitors  MarketingExperimentVisitor[]
+
+  @@map("marketing_experiment")
+}
+
+model MarketingExperimentVisitor {
+  experimentId String
+  experiment   MarketingExperiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  visitorId    String
+  variant      MarketingVariant
+  seenAt       DateTime            @default(now())
+  convertedAt  DateTime?
+
+  @@id([experimentId, visitorId])
+  @@map("marketing_experiment_visitor")
+}
+
+// The email of a campaign. The shared campaign row holds its name and period.
+enum MarketingCampaignStatus {
+  draft
+  scheduled
+  sent
+}
+
+model MarketingCampaign {
+  campaignId  String                  @id
+  campaign    Campaign                @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subject     String
+  body        String
+  status      MarketingCampaignStatus @default(draft)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime                @default(now())
+
+  @@index([status, scheduledAt])
+  @@map("marketing_campaign")
+}
+
+// A click on a campaign link. The token travels through the shop and comes back with the order.
+model MarketingCampaignClick {
+  token        String   @id
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriberId String?
+  createdAt    DateTime @default(now())
+
+  @@index([campaignId])
+  @@map("marketing_campaign_click")
+}
+
+enum MarketingAttributionSource {
+  code
+  link
+}
+
+// Which campaign an order is credited to. No foreign key to order: the order stays Storefront's.
+model MarketingAttribution {
+  orderId    String                     @id
+  campaignId String
+  campaign   Campaign                   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  source     MarketingAttributionSource
+  createdAt  DateTime                   @default(now())
+
+  @@index([campaignId])
+  @@map("marketing_attribution")
+}
+
+// Marketing's emails are stored here instead of being sent to a mail server.
+model MarketingOutboxEmail {
+  id           String                @id @default(cuid())
+  kind         MarketingEmailKind
+  to           String
+  subject      String
+  body         String
+  subscriberId String?
+  subscriber   NewsletterSubscriber? @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  campaignId   String?
+  campaign     Campaign?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  sentAt       DateTime              @default(now())
+  openedAt     DateTime?
+
+  @@index([sentAt])
+  @@map("marketing_outbox_email")
 }
 
 model Promotion {

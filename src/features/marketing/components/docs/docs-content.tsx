@@ -394,6 +394,151 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
         </div>
       );
 
+    case "experiments":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Two texts and a traffic split. A visitor is a random ID kept in the
+            browser and always gets the same variant. Results are on{" "}
+            <Link className={linkClass} href="/marketing/experiments">
+              /marketing/experiments
+            </Link>
+            .
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/experiments`, "Create (manager)."],
+              ["GET", `${api}/experiments`, "List with results (manager)."],
+              [
+                "GET",
+                `${api}/experiments/{id}/assignment?visitorId=`,
+                "The visitor's variant and text (public).",
+              ],
+              [
+                "POST",
+                `${api}/experiments/{id}/conversions`,
+                "Count a conversion (public).",
+              ],
+            ]}
+          />
+        </div>
+      );
+    case "subscribers":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Newsletter subscribers for the back office, with a CSV export.
+            Unsubscribe tokens are never returned.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              [
+                "GET",
+                `${api}/newsletter/subscribers?status=&q=`,
+                "List and search.",
+              ],
+              [
+                "GET",
+                `${api}/newsletter/subscribers/export`,
+                "The same list as CSV.",
+              ],
+            ]}
+          />
+        </div>
+      );
+    case "campaigns":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            One email to every subscribed person. Emails are stored in the
+            outbox, not sent.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/campaigns`, "Create a draft."],
+              ["GET", `${api}/campaigns`, "List."],
+              ["PATCH", `${api}/campaigns/{id}`, "Edit a draft."],
+              ["POST", `${api}/campaigns/{id}/send`, "Send now."],
+              ["POST", `${api}/campaigns/{id}/schedule`, "Send later."],
+              ["DELETE", `${api}/campaigns/{id}/schedule`, "Back to draft."],
+              ["POST", `${api}/campaigns/send-due`, "Send what is due."],
+              [
+                "POST",
+                `${api}/campaigns/ai-draft`,
+                "Suggest subject and text.",
+              ],
+            ]}
+          />
+        </div>
+      );
+    case "events":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Checkout tells Marketing about orders. A campaign&apos;s discount
+            code wins over a clicked link; a link counts for 7 days.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              [
+                "POST",
+                `${api}/events`,
+                "order.placed or order.cancelled (202).",
+              ],
+            ]}
+          />
+        </div>
+      );
+    case "reports":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Emails, clicks, orders, revenue and discount per campaign. Cancelled
+            orders are left out.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["GET", `${api}/campaigns/reports`, "All campaign reports."],
+            ]}
+          />
+        </div>
+      );
+    case "discount-codes":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Codes customers type at checkout. Reading needs{" "}
+            <code>promotions:read</code>, changing needs{" "}
+            <code>promotions:write</code>. The screen at{" "}
+            <Link className={linkClass} href="/marketing/codes">
+              /marketing/codes
+            </Link>{" "}
+            uses the same operations.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/discounts/codes`, "Create a code (201)."],
+              [
+                "GET",
+                `${api}/discounts/codes?active=true|false`,
+                "List codes, latest start first.",
+              ],
+              ["GET", `${api}/discounts/codes/{id}`, "Get one code."],
+              [
+                "POST",
+                `${api}/discounts/codes/{id}/deactivate`,
+                "Stop a code at once. Codes are never deleted.",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "promotions":
       return (
         <div className="space-y-10">
@@ -616,8 +761,8 @@ ${json({
               ],
               [
                 "Admin & Identity",
-                "Login and the marketing_manager permission.",
-                "Permission name to confirm.",
+                "Shared login; promotions:read and promotions:write.",
+                "Done (roles marketing_manager, marketing_staff).",
               ],
               [
                 "Catalog",
@@ -713,7 +858,7 @@ const tools = await client.tools();`}
               [
                 "403",
                 "forbidden",
-                "The marketing_manager permission is missing.",
+                "The promotions:read or promotions:write permission is missing.",
               ],
               ["404", "promotion_not_found", "No promotion with that id."],
               [
