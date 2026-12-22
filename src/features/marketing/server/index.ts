@@ -27,6 +27,8 @@ export { PromotionsScreen } from "../components/promotions-screen";
 export { marketingMcpHandler } from "./mcp/handler";
 export { createExperimentHandler } from "./actions/create-experiment";
 export { listExperimentsHandler } from "./actions/list-experiments";
+export { listExperimentOffersHandler } from "./actions/list-experiment-offers";
+export { draftExperimentCreativeHandler } from "./actions/draft-experiment-creative";
 export { assignExperimentVariantHandler } from "./actions/assign-experiment-variant";
 export { recordExperimentConversionHandler } from "./actions/record-experiment-conversion";
 export { ExperimentsScreen } from "../components/experiments-screen";
@@ -58,6 +60,8 @@ export {
   scheduledCampaignsHandler,
 } from "./actions/send-due-campaigns";
 export { draftCampaignEmailHandler } from "./actions/draft-campaign-email";
+export { draftCampaignRecommendationHandler } from "./actions/draft-campaign-recommendation";
+export { listPurchaseGroupsHandler } from "./actions/list-purchase-groups";
 export { campaignClickHandler } from "./actions/record-campaign-click";
 export { receiveOrderEventHandler } from "./actions/receive-order-event";
 export { listCampaignReportsHandler } from "./actions/list-campaign-reports";
