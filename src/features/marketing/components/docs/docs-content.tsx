@@ -525,15 +525,59 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
       return (
         <div className="space-y-10">
           <p className="leading-7 text-muted-foreground">
-            Emails, clicks, orders, revenue and discount per campaign. Cancelled
-            orders are left out.
+            Emails, clicks, orders, revenue, discount and ROI per campaign.
+            Cancelled orders and orders with a rejected payment are left out.
+            ROI is net revenue (what customers paid minus refunds) compared with
+            the campaign cost. Purchase prices are not known, so it is not
+            profit.
           </p>
           <Table
             headers={["Method", "Path", "What it does"]}
             rows={[
               ["GET", `${api}/campaigns/reports`, "All campaign reports."],
+              [
+                "GET",
+                `${api}/campaigns/reports/export`,
+                "All campaign reports as CSV.",
+              ],
+              ["GET", `${api}/campaigns/{id}/report`, "One campaign report."],
+              ["PUT", `${api}/campaigns/{id}/cost`, "Enter the campaign cost."],
             ]}
           />
+        </div>
+      );
+    case "kpis":
+      return (
+        <div className="space-y-10">
+          <Endpoint method="GET" path={`${api}/kpis`} />
+          <p className="leading-7 text-muted-foreground">
+            Marketing&apos;s key numbers for a dashboard, calculated on each
+            request. Needs a shop login with promotions:read. Code inside this
+            app can call getKpis() from @/features/marketing/server after its
+            own permission check.
+          </p>
+          <Table
+            headers={["Field", "Meaning"]}
+            rows={[
+              [
+                "activeCodes",
+                "Codes a customer can use now: switched on, inside their dates and not used up.",
+              ],
+              [
+                "redemptionsLast7Days",
+                "Orders placed with a discount code in the last 7 days.",
+              ],
+              ["confirmedSubscribers", "People who confirmed the newsletter."],
+              [
+                "campaignRevenueLast30Days",
+                "What customers paid for orders credited to a campaign, placed in the last 30 days, in EUR. Refunds are not deducted.",
+              ],
+              ["generatedAt", "When the numbers were calculated (UTC)."],
+            ]}
+          />
+          <p className="leading-7 text-muted-foreground">
+            Cancelled orders and reversed discounts are left out.
+          </p>
         </div>
       );
     case "discount-codes":

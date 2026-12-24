@@ -39,29 +39,30 @@ The check runs on the server for every back-office request and for the screen.
 ## Public contract
 
 Developer docs: `/docs/marketing` on the running site (source in `docs/` and `components/docs/`). Contract:
-[api/openapi.yaml](api/openapi.yaml) (0.14.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
+[api/openapi.yaml](api/openapi.yaml) (0.18.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
 [api/CHANGELOG.md](api/CHANGELOG.md). Base path
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 
-| Operation                                                                                                                                                                       | Who calls it          | Auth                                         | Main errors                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`                                                                         | Marketing back office | marketing manager                            | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
-| `POST /discounts/codes`, `GET /discounts/codes`, `GET/PATCH /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate`                                                     | Marketing back office | marketing manager                            | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
-| `POST /experiments`, `GET /experiments`                                                                                                                                         | Marketing back office | marketing manager                            | 400, 401, 403, 503                                                                                  |
-| `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                                                                                        | shop pages            | public                                       | 400, 404                                                                                            |
-| `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                                                                             | Marketing back office | marketing manager                            | 401, 403, 503                                                                                       |
-| `POST/GET /campaigns`, `GET/PATCH /campaigns/{id}`, `POST /campaigns/{id}/send`, `POST/DELETE /campaigns/{id}/schedule`, `POST /campaigns/send-due`, `POST /campaigns/ai-draft` | Marketing back office | marketing manager                            | 400, 401, 403, 404, 409, 503                                                                        |
-| `POST /events`                                                                                                                                                                  | Storefront checkout   | shared customer session for persisted orders | 400, 429, 503                                                                                       |
-| `GET /m/c/{campaignId}`                                                                                                                                                         | links in emails       | public                                       | 429, 503                                                                                            |
-| `GET /orders/{orderId}/discounts`                                                                                                                                               | Marketing back office | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
-| `GET /campaigns/reports`                                                                                                                                                        | Marketing back office | marketing manager                            | 401, 403, 503                                                                                       |
-| `GET /promotions/active`                                                                                                                                                        | Storefront            | public                                       | none                                                                                                |
-| `POST /discounts/validate`                                                                                                                                                      | Storefront checkout   | public                                       | 400                                                                                                 |
-| `POST /newsletter/subscribe`                                                                                                                                                    | Storefront footer     | public (session optional)                    | 400, 429, 503                                                                                       |
-| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                                                                                        | links in emails       | public (token)                               | none: 303 to `/newsletter/result`                                                                   |
-| `GET /newsletter/outbox`                                                                                                                                                        | Marketing back office | marketing manager                            | 400, 401, 403, 503                                                                                  |
-| `POST /reset`                                                                                                                                                                   | local tests           | local only; optional token                   | 401, 404                                                                                            |
+| Operation                                                                                                                                                                       | Who calls it                        | Auth                                         | Main errors                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`                                                                         | Marketing back office               | marketing manager                            | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
+| `POST /discounts/codes`, `GET /discounts/codes`, `GET/PATCH /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate`                                                     | Marketing back office               | marketing manager                            | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
+| `POST /experiments`, `GET /experiments`                                                                                                                                         | Marketing back office               | marketing manager                            | 400, 401, 403, 503                                                                                  |
+| `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                                                                                        | shop pages                          | public                                       | 400, 404                                                                                            |
+| `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                                                                             | Marketing back office               | marketing manager                            | 401, 403, 503                                                                                       |
+| `POST/GET /campaigns`, `GET/PATCH /campaigns/{id}`, `POST /campaigns/{id}/send`, `POST/DELETE /campaigns/{id}/schedule`, `POST /campaigns/send-due`, `POST /campaigns/ai-draft` | Marketing back office               | marketing manager                            | 400, 401, 403, 404, 409, 503                                                                        |
+| `POST /events`                                                                                                                                                                  | Storefront checkout                 | shared customer session for persisted orders | 400, 429, 503                                                                                       |
+| `GET /m/c/{campaignId}`                                                                                                                                                         | links in emails                     | public                                       | 429, 503                                                                                            |
+| `GET /orders/{orderId}/discounts`                                                                                                                                               | Marketing back office               | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
+| `GET /campaigns/reports`, `GET /campaigns/reports/export`, `GET /campaigns/{id}/report`, `PUT /campaigns/{id}/cost`                                                             | Marketing back office               | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
+| `GET /kpis`                                                                                                                                                                     | Admin dashboard, Marketing overview | `promotions:read`                            | 401, 403, 503                                                                                       |
+| `GET /promotions/active`                                                                                                                                                        | Storefront                          | public                                       | none                                                                                                |
+| `POST /discounts/validate`                                                                                                                                                      | Storefront checkout                 | public                                       | 400                                                                                                 |
+| `POST /newsletter/subscribe`                                                                                                                                                    | Storefront footer                   | public (session optional)                    | 400, 429, 503                                                                                       |
+| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                                                                                        | links in emails                     | public (token)                               | none: 303 to `/newsletter/result`                                                                   |
+| `GET /newsletter/outbox`                                                                                                                                                        | Marketing back office               | marketing manager                            | 400, 401, 403, 503                                                                                  |
+| `POST /reset`                                                                                                                                                                   | local tests                         | local only; optional token                   | 401, 404                                                                                            |
 
 Server code in other features imports from `@/features/marketing/server`: `validateDiscount(cart)`,
 `listPublicActivePromotions(now)` and `subscribeToNewsletter(body, headers)` (same rules as the HTTP route; throws a
@@ -118,7 +119,38 @@ Shared deployment scheduling remains a deployment-owner configuration task.
 ### Integration handoff
 
 The breakdown endpoint is documented above for Marketplace and Accounting. Marketing's reporting uses the saved order totals.
-The KPI endpoint and Accounting refund and ROI reporting remain assigned follow-up tickets.
+
+**Admin & Identity: key numbers.** `GET /api/v1/marketing/kpis` returns `activeCodes`, `redemptionsLast7Days`,
+`confirmedSubscribers` and `campaignRevenueLast30Days` (EUR). The caller needs a shop login with `promotions:read`.
+A page inside this app does not need HTTP: check the permission, then call `getKpis()` from
+`@/features/marketing/server`. Field meanings: `/docs/marketing/kpis`.
+
+Status on 2026-12-24 (MAR-35): **blocked, nothing reads these numbers yet.** Marketing's side is ready, but the shared app
+has no page to show them: Admin & Identity has only `/admin/users`, and Analytics & Reporting is still a scaffold.
+Unblocked when one of the two teams adds a dashboard and calls `getKpis()`.
+
+### Return on investment (ROI)
+
+Per campaign: order value before the discount, minus discounts, minus refunds, compared with the cost a manager enters
+(`PUT /campaigns/{id}/cost`). Saved order totals are already after the discount, so the discount is taken off once.
+
+| Number   | Source                                                                       |
+| -------- | ---------------------------------------------------------------------------- |
+| Revenue  | Accounting's invoice total if the order has an invoice, else the order total |
+| Refunds  | Accounting's refund records                                                  |
+| Discount | the saved order                                                              |
+| Cost     | entered by a Marketing manager                                               |
+
+`invoicedOrders` says how many orders use Accounting's total. Limits: product purchase prices are not in the shop, so
+ROI compares revenue with cost and is not profit. Amounts include VAT and shipping.
+
+**Accounting: proposed data source (MAR-35), not agreed yet.** Marketing proposes the table above: Accounting's figures
+come first, and the saved order total is used only until an invoice exists. Marketing reads `invoice`, `refund` and
+`payment` and never writes them. Accounting still has to confirm that:
+
+- the invoice's gross total and the refund records are the right figures to use;
+- orders with only failed payments should not count as revenue;
+- Marketing may read these tables directly, or should call a function from `@/features/accounting/server` instead.
 
 ## Data and integrations
 
@@ -134,6 +166,7 @@ campaigns"). Its own tables are `newsletter_subscriber`, `marketing_outbox_email
 | `discount_code`                           | writes codes, each with its own promotion (`automatic = false`); reads (validate)   |
 | `order_discount`                          | reads only: counts a code's applied, non-reversed uses on non-cancelled orders      |
 | `order_discount_allocation`               | reads only: per-line discount breakdown                                             |
+| `invoice`, `payment`, `refund`            | reads only: invoice totals and refunds of credited orders, for the ROI              |
 | `product`, `category`                     | reads ids only                                                                      |
 | `newsletter_subscriber`                   | owns: one row per email; `customerId` set when a signed-in customer subscribes      |
 | `marketing_outbox_email`                  | owns: stored confirmation and campaign emails, plain text and HTML                  |
@@ -150,6 +183,7 @@ Additive schema changes in the remaining migration review:
 - 20261220130830_marketing_consent_email_templates
 - 20261220150733_marketing_public_rate_limit
 - 20261220151457_marketing_event_receipts
+- 20261224203819_marketing_campaign_cost (nullable `costMinor` on `marketing_campaign`)
 
 Newsletter emails are stored in `marketing_outbox_email`; their links start with `BETTER_AUTH_URL` (the
 shop's public address). A manager reads them with `GET /newsletter/outbox`. Legacy messages retain plain text and
@@ -166,6 +200,11 @@ deleted.
   `MARKETING_MANAGER_EMAILS=manager@shop.test`, `MARKETING_RESET_ENABLED=true` and a disposable database):
   `BASE_URL=http://localhost:3000 DATABASE_URL=<same db> MARKETING_RESET_TOKEN=<token> node src/features/marketing/tests/system/steps-j-k.mjs`.
   It adds stand-in catalog rows (M1, M2) to the disposable test database.
+- Data checks: `MARKETING_TEST_DATABASE_URL=<disposable local db> pnpm test src/features/marketing/tests/report-reconciliation.db.test.ts`
+  seeds orders for every special case (cancelled, refunded, rejected payment, not invoiced, other currency, older than
+  30 days) and compares reports, ROI and key numbers with separately written SQL. The rows are removed afterwards.
+- Reports in the browser: the same variable plus `MARKETING_E2E=1`, then
+  `pnpm test:e2e tests/e2e/marketing-reports.spec.ts`.
 - UI test: `MARKETING_E2E=1 pnpm test:e2e tests/e2e/marketing-promotions.spec.ts` with the same app settings. Skipped in
   CI, which has no database.
 - Back-office journeys: `MARKETING_E2E=1 pnpm test:e2e tests/e2e/marketing-backoffice.spec.ts` against a disposable
@@ -209,6 +248,12 @@ in the disposable database. Browser tests requiring a database remain opt-in in 
   both variants in separate browsers, reloads the same visitor, repeats conversion and verifies the counts.
 - External coordination: MAR-8/20/33/35/52 still need the Storefront event delivery and cross-team handoff or real service runs.
   The deployment scheduler must be connected by the deployment owner. MAR-32's MVP tag and MAR-36's database CI require repository coordination.
-- Remaining backlog in Linear includes the KPI API and overview (MAR-31), ROI and Accounting refunds (MAR-39/43), CRM/audience/saved segments (MAR-42/46),
-  audit log (MAR-44), experiment winner threshold (MAR-45), report export/charts (MAR-47), polish, documentation, reconciliation and final presentation (MAR-48/49/50/51/52/53).
+- MAR-31: `GET /kpis` and the overview page `/marketing`.
+- MAR-39: ROI per campaign with the entered cost, Accounting's invoices and refunds.
+- MAR-43: ROI, cost field and an Accounting-data label on `/marketing/reports`.
+- MAR-47: CSV export of the reports and charts on the report screens.
+- MAR-51: report numbers reconciled with raw orders (`report-reconciliation.db.test.ts`); orders with a rejected payment no longer count.
+- MAR-35: KPI hand-off documented with its blocker; the ROI data source is proposed to Accounting and waits for their answer.
+- Remaining backlog in Linear includes CRM/audience/saved segments (MAR-42/46),
+  audit log (MAR-44), experiment winner threshold (MAR-45), polish, documentation, and final presentation (MAR-48/49/50/52/53).
   These were not implemented in the verified GitLab main.

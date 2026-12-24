@@ -2,6 +2,21 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.18.0 (24 Dec 2026): key numbers and ROI
+
+0.15.0 to 0.17.0 are used by PR #110, which is still in review. Additions only.
+
+- New: `GET /kpis` with active codes, redemptions (7 days), confirmed subscribers and campaign revenue (30 days).
+  Needs `promotions:read`. Shown on the new overview page `/marketing` (MAR-31).
+- New: `PUT /campaigns/{id}/cost`. Reports add `refunds`, `netRevenue`, `cost`, `roiPercent` and `invoicedOrders` (MAR-39).
+- `revenue` in reports is Accounting's invoice total once an order has an invoice. Accounting only issues an invoice that
+  equals the order total, so the number does not change.
+- The report screens show the ROI, the cost field and whether Accounting's invoices were used (MAR-43).
+- New: `GET /campaigns/reports/export` (CSV), and charts on the report screens (MAR-47).
+- Fixed: orders whose payment Accounting rejected no longer count in reports, ROI and campaign revenue. They stay
+  `PLACED`, so the check for cancelled orders missed them (MAR-51).
+- Additive migration `marketing_campaign_cost`: nullable `marketing_campaign.costMinor`.
+
 ## 0.14.0 (20 Dec 2026): remaining migration and review
 
 - PATCH /discounts/codes/{id} and the code edit screen validate changes against the existing code; optional limits, end date, campaign and scope can be cleared.

@@ -3,7 +3,7 @@
 export const reportTexts = {
   heading: "Reports",
   intro:
-    "Results per campaign. Orders, revenue and discounts count only orders credited to the campaign; cancelled orders are left out.",
+    "Results per campaign. Orders, revenue and discounts count only orders credited to the campaign; cancelled orders and orders with a rejected payment are left out.",
   loading: "Loading reports …",
   loadingOne: "Loading report …",
   empty:
@@ -25,6 +25,8 @@ export const reportTexts = {
     "Clicks",
     "Orders",
     "Revenue",
+    "ROI",
+    "Accounting data",
   ],
   stat: {
     emailsSent: "Emails sent",
@@ -33,5 +35,28 @@ export const reportTexts = {
     orders: "Orders",
     revenue: "Revenue",
     discountGiven: "Discount given",
+    refunds: "Refunds",
+    netRevenue: "Net revenue",
+    cost: "Campaign cost",
+    roi: "ROI",
+  },
+  roiHeading: "Return on investment",
+  roiNote:
+    "Net revenue is revenue minus refunds. Revenue is what customers paid, so discounts are already taken off. ROI compares net revenue with the campaign cost. It is not profit, because the shop does not store purchase prices.",
+  noCost: "Not entered",
+  chart: {
+    revenue: "Net revenue and cost per campaign",
+    revenueNote: (limit: number) =>
+      `Sent campaigns, newest first, at most ${limit}. The table lists all campaigns.`,
+    response: "Response to the email",
+    responseNote: "Recipients who opened the email and who clicked its link.",
+  },
+  cost: {
+    label: "Campaign cost (EUR)",
+    hint: "What you spent on this campaign, for example 49.90. Leave it empty to remove the cost.",
+    invalid:
+      "Enter an amount with at most 2 decimal places, for example 49.90.",
+    forbidden: "You do not have permission to change the cost.",
+    saved: "Cost saved.",
   },
 } as const;
